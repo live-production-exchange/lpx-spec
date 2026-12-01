@@ -13,11 +13,6 @@
     }
   },
   "properties": {
-    "id": {
-      "type": "string",
-      "title": "LPX event ID",
-      "description": "Unique identifier for use with LPX API endpoints"
-    },
     "uri": {
       "type": "string",
       "title": "Uniform Resource Identifier",
@@ -121,5 +116,5 @@
       }
     }
   },
-  "required": ["id", "version", "versionCreated"]
+  "required": ["uri", "version", "versionCreated"]
 }

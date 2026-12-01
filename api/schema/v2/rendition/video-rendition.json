@@ -6,9 +6,11 @@
     "type": "object",
     "additionalProperties": true,
     "properties": {
-        "id": {
+        "uri": {
             "type": "string",
-            "description": "The unique identifier for the rendition, used in LPX API calls."
+            "title": "Uniform Resource Identifier",
+            "description": "URI for the rendition",
+            "format": "uri"
         },
         "name": {
             "type": "string",
@@ -42,7 +44,7 @@
         }
     },
     "required": [
-        "id",
+        "uri",
         "renditionType",
         "href"
     ],
