@@ -1,0 +1,56 @@
+name: PR Sanity Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  sanity-check:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check PR scope and review
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          MAX_LINES: 300
+        run: |
+          set -euo pipefail
+
+          PR_JSON=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json files,additions,deletions)
+          TOTAL_LINES=$(printf '%s' "$PR_JSON" | jq '.additions + .deletions')
+          FILES=$(printf '%s' "$PR_JSON" | jq -r '.files[].path')
+
+          NEEDS_HUMAN=false
+          REASON=""
+
+          if [ "$TOTAL_LINES" -gt "$MAX_LINES" ]; then
+            NEEDS_HUMAN=true
+            REASON="Large change (${TOTAL_LINES} lines changed; limit is ${MAX_LINES})."
+          fi
+
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            case "$file" in
+              .github/*|docs/*|*.md|*.MD)
+                ;;
+              *)
+                NEEDS_HUMAN=true
+                REASON="Modifies non-doc/schema file (${file}); human review required."
+                break
+                ;;
+            esac
+          done <<< "$FILES"
+
+          if [ "$NEEDS_HUMAN" = "false" ]; then
+            gh pr review "$PR_NUMBER" --repo "$REPO" --approve \
+              --body "Sanity check passed (${TOTAL_LINES} lines, non-schema files only) — auto-approved."
+          else
+            gh pr review "$PR_NUMBER" --repo "$REPO" --comment \
+              --body "Human review required: ${REASON}"
+          fi
